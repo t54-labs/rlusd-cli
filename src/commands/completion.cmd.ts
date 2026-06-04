@@ -60,7 +60,7 @@ _rlusd_completion() {
       return 0
       ;;
     bridge)
-      COMPREPLY=( $(compgen -W "routes metadata prepare estimate status history" -- "\${cur}") )
+      COMPREPLY=( $(compgen -W "routes metadata prepare execute estimate status history" -- "\${cur}") )
       return 0
       ;;
     --chain)

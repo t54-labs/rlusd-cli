@@ -872,13 +872,14 @@ Bridge support exposes RLUSD Wormhole NTT deployment metadata, routes, estimates
 > - The L2 RLUSD token address is `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258`
 > - XRPL L1 ↔ EVM bridging is **not supported** by Wormhole NTT
 >
-> `bridge prepare` is non-destructive: it creates an auditable plan with ERC-20 approval calldata, NTT transfer calldata, and the required native delivery value. It does not submit bridge transactions until the execute flow has been tested with funded wallets.
+> `bridge prepare` is non-destructive: it creates an auditable plan with ERC-20 approval calldata, NTT transfer calldata, and the required native delivery value. `bridge execute` broadcasts the prepared approval and NTT transfer transactions, and should only be used with isolated funded wallets after reviewing the plan.
 
 ```bash
 rlusd bridge routes
 rlusd bridge metadata --live
 rlusd bridge estimate --from ethereum --to base --amount 500
 rlusd bridge prepare --from ethereum --to base --amount 500 --recipient 0x...
+rlusd bridge execute --plan ~/.config/rlusd-cli/plans/plan_x.json --from-wallet ops --confirm-plan-id plan_x --password "$RLUSD_WALLET_PASSWORD"
 rlusd bridge estimate --from ethereum --to optimism --amount 1000
 rlusd bridge status <transfer-id>
 rlusd bridge history

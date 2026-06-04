@@ -62,6 +62,7 @@ describe("Bridge Command Registration", () => {
     expect(subcommands).toContain("routes");
     expect(subcommands).toContain("metadata");
     expect(subcommands).toContain("prepare");
+    expect(subcommands).toContain("execute");
     expect(subcommands).toContain("estimate");
     expect(subcommands).toContain("status");
     expect(subcommands).toContain("history");

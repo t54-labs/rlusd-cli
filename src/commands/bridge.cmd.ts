@@ -2,14 +2,18 @@ import { Command } from "commander";
 import { inferAgentErrorCode } from "../agent/errors.js";
 import { createErrorEnvelope, createSuccessEnvelope } from "../agent/envelope.js";
 import { RLUSD_ERC20_ABI } from "../abi/rlusd-erc20.js";
-import { getEvmPublicClient } from "../clients/evm-client.js";
-import { loadConfig } from "../config/config.js";
-import { createPreparedPlan } from "../plans/index.js";
+import { getEvmPublicClient, getViemChain } from "../clients/evm-client.js";
+import { loadConfig, resolveConfigForNetwork } from "../config/config.js";
+import { createPreparedPlan, loadPreparedPlan } from "../plans/index.js";
+import { decryptEvmPrivateKey } from "../wallet/evm-wallet.js";
+import { isXrplWallet, resolveWalletForChain } from "../wallet/manager.js";
+import { getWalletPasswordEnvVarName, resolveWalletPassword } from "../utils/secrets.js";
 import { toErc20Units } from "../utils/amounts.js";
 import { logger } from "../utils/logger.js";
 import { formatOutput } from "../utils/format.js";
-import type { OutputFormat } from "../types/index.js";
-import { encodeFunctionData, formatEther, getAddress, isAddress, padHex } from "viem";
+import type { OutputFormat, StoredEvmWallet } from "../types/index.js";
+import { createWalletClient, encodeFunctionData, formatEther, getAddress, http, isAddress, padHex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import {
   WORMHOLE_DOCS_URL,
   WORMHOLE_SCAN_URL,
@@ -154,6 +158,47 @@ async function quoteNttDeliveryPrice(input: {
     totalPriceWei: totalPrice.toString(),
     totalPriceEth: formatEther(totalPrice),
   };
+}
+
+function requireIntentString(
+  intent: Record<string, unknown>,
+  key: string,
+  command: string,
+): string {
+  const value = intent[key];
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`Prepared plan is missing required intent field '${key}' for ${command}.`);
+  }
+  return value;
+}
+
+function requireBridgeStep(
+  intent: Record<string, unknown>,
+  action: "approve" | "ntt_transfer",
+): Record<string, unknown> {
+  const steps = intent.steps;
+  if (!Array.isArray(steps)) {
+    throw new Error("Prepared bridge plan is missing intent.steps.");
+  }
+  const step = steps.find(
+    (candidate): candidate is Record<string, unknown> =>
+      Boolean(candidate) &&
+      typeof candidate === "object" &&
+      !Array.isArray(candidate) &&
+      (candidate as Record<string, unknown>).action === action,
+  );
+  if (!step) {
+    throw new Error(`Prepared bridge plan is missing '${action}' step.`);
+  }
+  return step;
+}
+
+function requireTxField(step: Record<string, unknown>, key: "to" | "data" | "value"): string {
+  const value = step[key];
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`Prepared bridge step is missing '${key}'.`);
+  }
+  return value;
 }
 
 export function registerBridgeCommand(program: Command): void {
@@ -358,6 +403,111 @@ export function registerBridgeCommand(program: Command): void {
           );
         } catch (err) {
           emitBridgeError(program, "bridge prepare", err);
+        }
+      },
+    );
+
+  bridgeCmd
+    .command("execute")
+    .description("Execute a prepared RLUSD Wormhole NTT transfer plan")
+    .requiredOption("--plan <path>", "path to a bridge.ntt prepared plan file")
+    .requiredOption("--from-wallet <name>", "source-chain EVM wallet name")
+    .requiredOption("--confirm-plan-id <planId>", "explicit confirmation matching the prepared plan id")
+    .option(
+      "--password <password>",
+      `wallet password (or set ${getWalletPasswordEnvVarName()})`,
+    )
+    .action(
+      async (opts: {
+        plan: string;
+        fromWallet: string;
+        confirmPlanId: string;
+        password?: string;
+      }) => {
+        try {
+          const plan = await loadPreparedPlan(opts.plan);
+          if (plan.data.action !== "bridge.ntt") {
+            throw new Error(`Prepared plan action '${plan.data.action}' cannot be executed by bridge.execute.`);
+          }
+          if (plan.data.requires_confirmation && opts.confirmPlanId !== plan.data.plan_id) {
+            throw new Error("Execution requires an explicit confirmation matching the prepared plan id.");
+          }
+
+          const intent = plan.data.intent as Record<string, unknown>;
+          const sourceChain = normalizeWormholeRlusdChain(
+            requireIntentString(intent, "source_chain", "bridge.execute"),
+          );
+          const approveStep = requireBridgeStep(intent, "approve");
+          const transferStep = requireBridgeStep(intent, "ntt_transfer");
+          const walletData = resolveWalletForChain(sourceChain, {
+            walletName: opts.fromWallet,
+            optionName: "--from-wallet",
+          });
+          if (isXrplWallet(walletData)) {
+            throw new Error(`Selected wallet is not an EVM wallet for ${sourceChain}.`);
+          }
+
+          const password = resolveWalletPassword(opts.password, {
+            machineReadable: true,
+            walletName: opts.fromWallet,
+          });
+          const privateKey = decryptEvmPrivateKey(walletData as StoredEvmWallet, password);
+          const resolvedConfig = resolveConfigForNetwork("mainnet");
+          const rpcUrl = resolvedConfig.chains[sourceChain]?.rpc;
+          if (!rpcUrl) {
+            throw new Error(`RPC not configured for ${sourceChain}.`);
+          }
+
+          const account = privateKeyToAccount(privateKey as `0x${string}`);
+          const walletClient = createWalletClient({
+            account,
+            chain: getViemChain(sourceChain, "mainnet"),
+            transport: http(rpcUrl),
+          });
+          const publicClient = getEvmPublicClient(sourceChain, "mainnet");
+
+          const approvalTxHash = await walletClient.sendTransaction({
+            account,
+            to: requireTxField(approveStep, "to") as `0x${string}`,
+            data: requireTxField(approveStep, "data") as `0x${string}`,
+            value: BigInt(requireTxField(approveStep, "value")),
+          });
+          const approvalReceipt = await publicClient.waitForTransactionReceipt({
+            hash: approvalTxHash,
+          });
+          if (approvalReceipt.status !== "success") {
+            throw new Error(`Approval transaction failed: ${approvalTxHash}`);
+          }
+
+          const transferTxHash = await walletClient.sendTransaction({
+            account,
+            to: requireTxField(transferStep, "to") as `0x${string}`,
+            data: requireTxField(transferStep, "data") as `0x${string}`,
+            value: BigInt(requireTxField(transferStep, "value")),
+          });
+          const transferReceipt = await publicClient.waitForTransactionReceipt({
+            hash: transferTxHash,
+          });
+          if (transferReceipt.status !== "success") {
+            throw new Error(`NTT transfer transaction failed: ${transferTxHash}`);
+          }
+
+          emitPayload(
+            program,
+            "bridge execute",
+            {
+              plan_id: plan.data.plan_id,
+              plan_path: opts.plan,
+              source_chain: sourceChain,
+              approval_tx_hash: approvalTxHash,
+              transfer_tx_hash: transferTxHash,
+              wormholescan: WORMHOLE_SCAN_URL,
+            },
+            undefined,
+            plan.warnings,
+          );
+        } catch (err) {
+          emitBridgeError(program, "bridge execute", err);
         }
       },
     );

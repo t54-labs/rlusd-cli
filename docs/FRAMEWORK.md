@@ -1067,6 +1067,7 @@ Encryption: AES-256-GCM with password-derived key (PBKDF2, 100,000 iterations).
 | `rlusd bridge metadata --live` | Query live Wormholescan NTT deployment metadata |
 | `rlusd bridge estimate --from ethereum --to base --amount <n>` | Estimate route readiness and limits |
 | `rlusd bridge prepare --from ethereum --to base --amount <n> --recipient <0x...>` | Prepare approval and NTT transfer calldata without submitting |
+| `rlusd bridge execute --plan <path> --from-wallet <name> --confirm-plan-id <id>` | Execute a prepared NTT approval and transfer plan |
 | `rlusd bridge status <transfer-id>` | Check bridge transfer status |
 | `rlusd bridge history` | List recent bridge transfers |
 
@@ -1182,7 +1183,7 @@ npx @rlusd/cli balance --all
 
 ### Phase 4 — Cross-Chain (Week 5)
 
-- [x] Wormhole NTT metadata and prepared calldata: Ethereum ↔ L2 transfers
+- [x] Wormhole NTT metadata, prepared calldata, and execution: Ethereum ↔ L2 transfers
 - [x] Bridge status tracking via Wormholescan API
 - [x] Bridge fee estimation and delivery quote preparation
 
