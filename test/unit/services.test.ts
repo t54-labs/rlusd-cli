@@ -12,6 +12,11 @@ vi.mock("node:os", async () => {
 
 const { estimateXrplFee } = await import("../../src/services/gas-estimator.js");
 const { createQuoteWindow } = await import("../../src/services/price-feed.js");
+const {
+  estimateRlusdNttTransfer,
+  getStaticRlusdNttDeployment,
+  listRlusdNttRoutes,
+} = await import("../../src/services/wormhole-ntt.js");
 const { ensureConfigDir } = await import("../../src/config/config.js");
 const { createProgram } = await import("../../src/cli.js");
 
@@ -54,9 +59,37 @@ describe("Bridge Command Registration", () => {
     expect(bridgeCmd).toBeDefined();
 
     const subcommands = bridgeCmd!.commands.map((c) => c.name());
+    expect(subcommands).toContain("routes");
+    expect(subcommands).toContain("metadata");
+    expect(subcommands).toContain("prepare");
     expect(subcommands).toContain("estimate");
     expect(subcommands).toContain("status");
     expect(subcommands).toContain("history");
+  });
+});
+
+describe("Wormhole RLUSD NTT metadata", () => {
+  it("should list routes for the bundled mainnet RLUSD NTT deployment", () => {
+    const deployment = getStaticRlusdNttDeployment();
+    const routes = listRlusdNttRoutes(deployment);
+    expect(routes.some((route) => route.from === "ethereum" && route.to === "base")).toBe(true);
+    expect(routes.some((route) => route.from === "base" && route.to === "ethereum")).toBe(true);
+  });
+
+  it("should estimate an ethereum to base RLUSD NTT transfer", () => {
+    const estimate = estimateRlusdNttTransfer({
+      deployment: getStaticRlusdNttDeployment(),
+      from: "ethereum",
+      to: "base",
+      amount: "1",
+    });
+    expect(estimate.route.from).toBe("ethereum");
+    expect(estimate.route.to).toBe("base");
+    expect(estimate.token).toBe("RLUSD");
+    expect(estimate.route.source_outbound_limit).toBe("15000000");
+    expect(estimate.route.destination_inbound_limit).toBe("5000000");
+    expect(estimate.transfer_modes).toContain("manual");
+    expect(estimate.transfer_modes).toContain("executor");
   });
 });
 
@@ -81,7 +114,7 @@ describe("Bridge XRPL Limitation", () => {
     program.exitOverride();
 
     try {
-      await program.parseAsync(["bridge", "--from", "xrpl", "--to", "ethereum", "--amount", "100"], { from: "user" });
+      await program.parseAsync(["bridge", "estimate", "--from", "xrpl", "--to", "ethereum", "--amount", "100"], { from: "user" });
     } catch {
       // may throw due to exitOverride
     }
@@ -91,5 +124,38 @@ describe("Bridge XRPL Limitation", () => {
 
     const output = consoleOutput.join("\n");
     expect(output).toContain("XRPL");
+  });
+
+  it("should emit a Wormhole-scoped JSON error envelope for XRPL routes", async () => {
+    const consoleOutput: string[] = [];
+    const origLog = console.log;
+    const origError = console.error;
+    console.log = (...args: unknown[]) => consoleOutput.push(args.map(String).join(" "));
+    console.error = (...args: unknown[]) => consoleOutput.push(args.map(String).join(" "));
+
+    const program = createProgram();
+    program.exitOverride();
+
+    try {
+      await program.parseAsync(
+        ["--json", "bridge", "estimate", "--from", "xrpl", "--to", "ethereum", "--amount", "100"],
+        { from: "user" },
+      );
+    } catch {
+      // may throw due to exitOverride
+    } finally {
+      console.log = origLog;
+      console.error = origError;
+      process.exitCode = 0;
+    }
+
+    const parsed = JSON.parse(consoleOutput.join("\n")) as {
+      ok: boolean;
+      chain: string;
+      error: { message: string };
+    };
+    expect(parsed.ok).toBe(false);
+    expect(parsed.chain).toBe("wormhole-mainnet");
+    expect(parsed.error.message).toContain("XRPL L1 bridging is not supported");
   });
 });

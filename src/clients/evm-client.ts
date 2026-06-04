@@ -1,5 +1,16 @@
 import { createPublicClient, http, formatUnits, type PublicClient, type Chain } from "viem";
-import { mainnet, sepolia, base, optimism, baseSepolia, optimismSepolia } from "viem/chains";
+import {
+  mainnet,
+  sepolia,
+  base,
+  optimism,
+  ink,
+  unichain,
+  baseSepolia,
+  optimismSepolia,
+  inkSepolia,
+  unichainSepolia,
+} from "viem/chains";
 import { resolveConfigForNetwork } from "../config/config.js";
 import { RLUSD_ERC20_ABI } from "../abi/rlusd-erc20.js";
 import type { EvmChainName, NetworkEnvironment } from "../types/index.js";
@@ -28,6 +39,8 @@ export function getViemChain(chain: EvmChainName, network: NetworkEnvironment): 
       case "ethereum": return mainnet;
       case "base": return base;
       case "optimism": return optimism;
+      case "ink": return ink;
+      case "unichain": return unichain;
       default:
         throw new Error(`Unsupported EVM chain: ${chain}`);
     }
@@ -36,6 +49,8 @@ export function getViemChain(chain: EvmChainName, network: NetworkEnvironment): 
     case "ethereum": return sepolia;
     case "base": return baseSepolia;
     case "optimism": return optimismSepolia;
+    case "ink": return inkSepolia;
+    case "unichain": return unichainSepolia;
     default:
       throw new Error(`Unsupported EVM chain: ${chain}`);
   }

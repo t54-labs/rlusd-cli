@@ -37,6 +37,7 @@ const {
   RLUSD_XRPL_ISSUER_TESTNET,
   RLUSD_ETH_CONTRACT,
   RLUSD_ETH_CONTRACT_TESTNET,
+  RLUSD_EVM_L2_CONTRACT_MAINNET,
   CURVE_RLUSD_USDC_POOL_ETHEREUM,
 } = await import("../../src/config/constants.js");
 
@@ -84,6 +85,8 @@ describe("Config System", () => {
       expect(config.output_format).toBe("table");
       expect(config.rlusd.xrpl_issuer).toBe(RLUSD_XRPL_ISSUER_TESTNET);
       expect(config.rlusd.eth_contract).toBe(RLUSD_ETH_CONTRACT_TESTNET);
+      expect(config.rlusd.evm_contracts?.ethereum).toBe(RLUSD_ETH_CONTRACT_TESTNET);
+      expect(config.rlusd.evm_contracts?.base).toBeUndefined();
     });
 
     it("should persist the default config to disk", () => {
@@ -144,6 +147,7 @@ describe("Config System", () => {
       const runtimeConfig = loadConfig();
       expect(runtimeConfig.environment).toBe("mainnet");
       expect(runtimeConfig.chains.xrpl.websocket).toBe("wss://xrplcluster.com/");
+      expect(runtimeConfig.rlusd.evm_contracts?.base).toBe(RLUSD_EVM_L2_CONTRACT_MAINNET);
 
       delete process.env.RLUSD_RUNTIME_NETWORK;
       const persistedConfig = loadConfig();
@@ -183,6 +187,7 @@ describe("Config System", () => {
       expect(config.environment).toBe("mainnet");
       expect(config.chains.xrpl.websocket).toBe("wss://xrplcluster.com/");
       expect(config.rlusd.eth_contract).toBe(RLUSD_ETH_CONTRACT);
+      expect(config.rlusd.evm_contracts?.base).toBe(RLUSD_EVM_L2_CONTRACT_MAINNET);
     });
 
     it("should switch to testnet", () => {
@@ -191,6 +196,7 @@ describe("Config System", () => {
       expect(config.environment).toBe("testnet");
       expect(config.chains.xrpl.websocket).toContain("altnet.rippletest.net");
       expect(config.rlusd.eth_contract).toBe(RLUSD_ETH_CONTRACT_TESTNET);
+      expect(config.rlusd.evm_contracts?.base).toBeUndefined();
     });
 
     it("should switch to devnet", () => {
@@ -374,11 +380,13 @@ describe("Network Presets", () => {
     expect(preset.chains.xrpl.websocket).toContain("devnet.rippletest.net");
   });
 
-  it("should include base and optimism in all presets", () => {
+  it("should include supported EVM chains in all presets", () => {
     for (const env of ["mainnet", "testnet", "devnet"] as const) {
       const preset = getNetworkPreset(env);
       expect(preset.chains.base).toBeDefined();
       expect(preset.chains.optimism).toBeDefined();
+      expect(preset.chains.ink).toBeDefined();
+      expect(preset.chains.unichain).toBeDefined();
     }
   });
 });

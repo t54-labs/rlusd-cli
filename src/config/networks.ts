@@ -19,6 +19,12 @@ const MAINNET_PRESET: NetworkPreset = {
     optimism: {
       rpc: "https://mainnet.optimism.io",
     },
+    ink: {
+      rpc: "https://rpc-gel.inkonchain.com",
+    },
+    unichain: {
+      rpc: "https://mainnet.unichain.org/",
+    },
   },
 };
 
@@ -37,6 +43,12 @@ const TESTNET_PRESET: NetworkPreset = {
     optimism: {
       rpc: "https://sepolia.optimism.io",
     },
+    ink: {
+      rpc: "https://rpc-gel-sepolia.inkonchain.com",
+    },
+    unichain: {
+      rpc: "https://sepolia.unichain.org",
+    },
   },
 };
 
@@ -54,6 +66,12 @@ const DEVNET_PRESET: NetworkPreset = {
     },
     optimism: {
       rpc: "https://sepolia.optimism.io",
+    },
+    ink: {
+      rpc: "https://rpc-gel-sepolia.inkonchain.com",
+    },
+    unichain: {
+      rpc: "https://sepolia.unichain.org",
     },
   },
 };

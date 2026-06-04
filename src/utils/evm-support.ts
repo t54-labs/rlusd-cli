@@ -1,7 +1,7 @@
 import type { AppConfig, EvmChainName } from "../types/index.js";
 
-export const RLUSD_ACTIVE_EVM_CHAINS: readonly EvmChainName[] = ["ethereum"];
-export const PLANNED_EVM_CHAINS: readonly EvmChainName[] = [
+export const RLUSD_ACTIVE_EVM_CHAINS: readonly EvmChainName[] = [
+  "ethereum",
   "base",
   "optimism",
   "ink",
@@ -15,9 +15,7 @@ export function isActiveRlusdEvmChain(chain: EvmChainName): boolean {
 export function assertActiveRlusdEvmChain(chain: EvmChainName): void {
   if (!isActiveRlusdEvmChain(chain)) {
     throw new Error(
-      `RLUSD on ${chain} is not enabled in this CLI yet. Supported EVM chain: ethereum. Planned chains: ${PLANNED_EVM_CHAINS.join(
-        ", ",
-      )}.`,
+      `RLUSD on ${chain} is not enabled in this CLI. Supported EVM chains: ${RLUSD_ACTIVE_EVM_CHAINS.join(", ")}.`,
     );
   }
 }
@@ -31,13 +29,25 @@ export function getRlusdContractAddress(
   config: AppConfig,
 ): `0x${string}` {
   assertActiveRlusdEvmChain(chain);
-  return config.rlusd.eth_contract as `0x${string}`;
+  const address =
+    config.rlusd.evm_contracts?.[chain] ??
+    (chain === "ethereum" ? config.rlusd.eth_contract : undefined);
+
+  if (!address) {
+    throw new Error(
+      `RLUSD contract for ${chain} is not configured for ${config.environment}. Mainnet deployments are available for ethereum, base, optimism, ink, and unichain; testnet currently supports ethereum only.`,
+    );
+  }
+
+  return address as `0x${string}`;
 }
 
 export function getChainlinkOracleAddress(
   chain: EvmChainName,
   config: AppConfig,
 ): `0x${string}` {
-  assertActiveRlusdEvmChain(chain);
+  if (chain !== "ethereum") {
+    throw new Error("Chainlink RLUSD/USD oracle is only configured on ethereum.");
+  }
   return config.rlusd.chainlink_oracle as `0x${string}`;
 }

@@ -37,10 +37,10 @@ RLUSD CLI fills a gap by providing:
 |-------|------|--------|------------------------|
 | XRP Ledger | L1 | Live | Issuer: `rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De`, Currency: `RLUSD` (hex: `524C555344000000000000000000000000000000`) |
 | Ethereum | L1 | Live | Proxy: `0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD`, Implementation: `0x9747a0d261c2d56eb93f542068e5d1e23170fa9e` |
-| Optimism | L2 | Testing | TBD — via Wormhole NTT |
-| Base | L2 | Testing | TBD — via Wormhole NTT |
-| Ink | L2 | Testing | TBD — via Wormhole NTT |
-| Unichain | L2 | Testing | TBD — via Wormhole NTT |
+| Optimism | L2 | Live | RLUSD via Wormhole NTT: `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
+| Base | L2 | Live | RLUSD via Wormhole NTT: `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
+| Ink | L2 | Live | RLUSD via Wormhole NTT: `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
+| Unichain | L2 | Live | RLUSD via Wormhole NTT: `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
 
 ---
 
@@ -300,10 +300,10 @@ Rate Limit Config per Chain:
 
 | Chain | Status | Notes |
 |-------|--------|-------|
-| Ethereum ↔ Base | Testing | Wormhole NTT deployment in progress |
-| Ethereum ↔ Optimism | Testing | Wormhole NTT deployment in progress |
-| Ethereum ↔ Ink | Testing | Wormhole NTT deployment in progress |
-| Ethereum ↔ Unichain | Testing | Wormhole NTT deployment in progress |
+| Ethereum ↔ Base | Live metadata | Wormhole NTT manager `0x2a71afb11F4633A2681EAa19A01C47990f67E938` |
+| Ethereum ↔ Optimism | Live metadata | Wormhole NTT manager `0x2a71afb11F4633A2681EAa19A01C47990f67E938` |
+| Ethereum ↔ Ink | Live metadata | Wormhole NTT manager `0x2a71afb11F4633A2681EAa19A01C47990f67E938` |
+| Ethereum ↔ Unichain | Live metadata | Wormhole NTT manager `0x2a71afb11F4633A2681EAa19A01C47990f67E938` |
 | XRPL ↔ Ethereum | Not available | XRPL is not an EVM chain; NTT currently supports EVM and SVM only |
 
 **Important limitation**: Wormhole NTT does **not** support XRPL as a source or destination. XRPL↔Ethereum bridging for RLUSD is not currently possible via NTT. The CLI should clearly communicate this to users and monitor for future XRPL support.
@@ -688,8 +688,10 @@ L2 RLUSD contract addresses will be populated once NTT deployment is finalized.
 |---------|----------|-----|----------------|
 | Mainnet | 1 | User-configured (Alchemy/Infura) | `0x8292Bb45bf1Ee4d140127049757C2E0fF06317eD` |
 | Sepolia (testnet) | 11155111 | Public RPCs | Available for testing |
-| Base | 8453 | `https://mainnet.base.org` | TBD |
-| Optimism | 10 | `https://mainnet.optimism.io` | TBD |
+| Base | 8453 | `https://mainnet.base.org` | `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
+| Optimism | 10 | `https://mainnet.optimism.io` | `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
+| Ink | 57073 | `https://rpc-gel.inkonchain.com` | `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
+| Unichain | 130 | `https://mainnet.unichain.org/` | `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258` |
 
 ---
 
@@ -1061,8 +1063,10 @@ Encryption: AES-256-GCM with password-derived key (PBKDF2, 100,000 iterations).
 
 | Command | Description |
 |---------|-------------|
-| `rlusd bridge --from ethereum --to base --amount <n>` | Cross-chain RLUSD transfer |
-| `rlusd bridge estimate --from ethereum --to base --amount <n>` | Estimate bridge cost |
+| `rlusd bridge routes` | List supported RLUSD NTT routes |
+| `rlusd bridge metadata --live` | Query live Wormholescan NTT deployment metadata |
+| `rlusd bridge estimate --from ethereum --to base --amount <n>` | Estimate route readiness and limits |
+| `rlusd bridge prepare --from ethereum --to base --amount <n> --recipient <0x...>` | Prepare approval and NTT transfer calldata without submitting |
 | `rlusd bridge status <transfer-id>` | Check bridge transfer status |
 | `rlusd bridge history` | List recent bridge transfers |
 
@@ -1178,9 +1182,9 @@ npx @rlusd/cli balance --all
 
 ### Phase 4 — Cross-Chain (Week 5)
 
-- [ ] Wormhole NTT bridge: Ethereum ↔ L2 transfers
-- [ ] Bridge status tracking via Wormholescan API
-- [ ] Bridge fee estimation
+- [x] Wormhole NTT metadata and prepared calldata: Ethereum ↔ L2 transfers
+- [x] Bridge status tracking via Wormholescan API
+- [x] Bridge fee estimation and delivery quote preparation
 
 ### Phase 5 — Polish (Week 6)
 

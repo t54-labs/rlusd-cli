@@ -60,11 +60,11 @@ _rlusd_completion() {
       return 0
       ;;
     bridge)
-      COMPREPLY=( $(compgen -W "estimate status history" -- "\${cur}") )
+      COMPREPLY=( $(compgen -W "routes metadata prepare estimate status history" -- "\${cur}") )
       return 0
       ;;
     --chain)
-      COMPREPLY=( $(compgen -W "xrpl ethereum base optimism" -- "\${cur}") )
+      COMPREPLY=( $(compgen -W "xrpl ethereum base optimism ink unichain" -- "\${cur}") )
       return 0
       ;;
     --network)

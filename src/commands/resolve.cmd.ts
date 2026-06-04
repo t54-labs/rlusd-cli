@@ -1,11 +1,11 @@
 import { Command } from "commander";
 
 import { createErrorEnvelope } from "../agent/envelope.js";
-import { loadConfig } from "../config/config.js";
+import { loadConfig, resolveConfigForNetwork } from "../config/config.js";
 import { formatOutput } from "../utils/format.js";
 import { logger } from "../utils/logger.js";
-import type { ChainName, EvmChainName, OutputFormat } from "../types/index.js";
-import { assertActiveRlusdEvmChain } from "../utils/evm-support.js";
+import type { ChainName, EvmChainName, NetworkEnvironment, OutputFormat } from "../types/index.js";
+import { getRlusdContractAddress } from "../utils/evm-support.js";
 
 type ResolvedAssetRecord = {
   symbol: string;
@@ -32,6 +32,13 @@ function normalizeChainLabel(raw: string, environment: string): string | null {
   return `${raw}-${environment === "mainnet" ? "mainnet" : "sepolia"}`;
 }
 
+function getNetworkForChainLabel(chainLabel: string, fallback: NetworkEnvironment): NetworkEnvironment {
+  if (chainLabel.endsWith("-mainnet")) return "mainnet";
+  if (chainLabel.endsWith("-sepolia") || chainLabel.endsWith("-testnet")) return "testnet";
+  if (chainLabel.endsWith("-devnet")) return "devnet";
+  return fallback;
+}
+
 function resolveRlusdAsset(chainLabel: string, config: ReturnType<typeof loadConfig>): ResolvedAssetRecord {
   if (chainLabel.startsWith("xrpl-")) {
     return {
@@ -44,14 +51,15 @@ function resolveRlusdAsset(chainLabel: string, config: ReturnType<typeof loadCon
     };
   }
 
-  assertActiveRlusdEvmChain(chainLabel.split("-")[0] as EvmChainName);
+  const chain = chainLabel.split("-")[0] as EvmChainName;
+  const contractAddress = getRlusdContractAddress(chain, config);
 
   return {
     symbol: "RLUSD",
     name: "Ripple USD",
     chain: chainLabel,
     family: "evm",
-    address: config.rlusd.eth_contract,
+    address: contractAddress,
     address_type: "proxy",
     decimals: config.rlusd.eth_decimals,
   };
@@ -132,7 +140,10 @@ export function registerResolveCommand(program: Command): void {
         return;
       }
       try {
-        const data = resolveRlusdAsset(chainLabel, config);
+        const resolvedConfig = resolveConfigForNetwork(
+          getNetworkForChainLabel(chainLabel, config.environment),
+        );
+        const data = resolveRlusdAsset(chainLabel, resolvedConfig);
 
         logger.raw(formatOutput(data as unknown as Record<string, unknown>, outputFormat));
       } catch (error) {

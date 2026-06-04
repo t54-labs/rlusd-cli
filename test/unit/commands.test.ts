@@ -18,6 +18,7 @@ const { createPlanId, createPreparedPlan, loadPreparedPlan } = await import("../
 const { saveWallet } = await import("../../src/wallet/manager.js");
 const { generateXrplWallet, serializeXrplWallet } = await import("../../src/wallet/xrpl-wallet.js");
 const { generateEvmWallet, serializeEvmWallet } = await import("../../src/wallet/evm-wallet.js");
+const { RLUSD_EVM_L2_CONTRACT_MAINNET } = await import("../../src/config/constants.js");
 
 function getSubcommand(parent: Command, name: string): Command {
   const command = parent.commands.find((candidate) => candidate.name() === name);
@@ -463,10 +464,25 @@ describe("Agent JSON Contract", () => {
     expect(envelope.data.chain).toBe("ethereum-mainnet");
   });
 
-  it("should reject resolve asset for unsupported EVM chains with --json", () => {
+  it("should resolve base mainnet RLUSD metadata with --json", () => {
     const program = createProgram();
     program.exitOverride();
     program.parse(["--json", "resolve", "asset", "--chain", "base-mainnet", "--symbol", "RLUSD"], {
+      from: "user",
+    });
+
+    expect(stderr).toEqual([]);
+    const envelope = JSON.parse(stdout.join("\n"));
+    expect(envelope.ok).toBe(true);
+    expect(envelope.command).toBe("resolve asset");
+    expect(envelope.data.chain).toBe("base-mainnet");
+    expect(envelope.data.address).toBe(RLUSD_EVM_L2_CONTRACT_MAINNET);
+  });
+
+  it("should reject resolve asset for unconfigured EVM testnet chains with --json", () => {
+    const program = createProgram();
+    program.exitOverride();
+    program.parse(["--json", "resolve", "asset", "--chain", "base-sepolia", "--symbol", "RLUSD"], {
       from: "user",
     });
 
@@ -475,7 +491,7 @@ describe("Agent JSON Contract", () => {
     expect(envelope.ok).toBe(false);
     expect(envelope.command).toBe("resolve asset");
     expect(envelope.error.code).toBe("UNSUPPORTED_CHAIN");
-    expect(envelope.error.message).toContain("RLUSD on base is not enabled");
+    expect(envelope.error.message).toContain("RLUSD contract for base is not configured for testnet");
   });
 
   it("should return fiat onboarding checklist guidance with --json", () => {

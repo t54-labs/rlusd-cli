@@ -1,4 +1,4 @@
-import type { ChainContracts, PriceApiConfig } from "../types/index.js";
+import type { ChainContracts, EvmChainName, PriceApiConfig } from "../types/index.js";
 
 export const RLUSD_XRPL_ISSUER_MAINNET = "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De";
 export const RLUSD_XRPL_ISSUER_TESTNET = "rQhWct2fv4Vc4KRjRgMrxa8xPN9Zx9iLKV";
@@ -12,6 +12,17 @@ export const RLUSD_ETH_CONTRACT_TESTNET = "0xe101FB315a64cDa9944E570a7bFfaFE60b9
 export const RLUSD_ETH_IMPLEMENTATION_TESTNET =
   "0x866386C7f4F2A5f46C5F4566D011dbe3e8679BE4";
 export const RLUSD_ETH_CONTRACT = RLUSD_ETH_CONTRACT_MAINNET;
+export const RLUSD_EVM_L2_CONTRACT_MAINNET = "0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258";
+export const RLUSD_EVM_CONTRACTS_MAINNET: Record<EvmChainName, string> = {
+  ethereum: RLUSD_ETH_CONTRACT_MAINNET,
+  base: RLUSD_EVM_L2_CONTRACT_MAINNET,
+  optimism: RLUSD_EVM_L2_CONTRACT_MAINNET,
+  ink: RLUSD_EVM_L2_CONTRACT_MAINNET,
+  unichain: RLUSD_EVM_L2_CONTRACT_MAINNET,
+};
+export const RLUSD_EVM_CONTRACTS_TESTNET: Partial<Record<EvmChainName, string>> = {
+  ethereum: RLUSD_ETH_CONTRACT_TESTNET,
+};
 export const RLUSD_ETH_DECIMALS = 18;
 
 export const CHAINLINK_RLUSD_USD_ORACLE = "0x26C46B7aD0012cA71F2298ada567dC9Af14E7f2A";

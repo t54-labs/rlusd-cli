@@ -467,7 +467,7 @@ describe("CLI E2E — Full Command Tree Verification", () => {
     const program = createProgram();
     program.exitOverride();
     try {
-      await program.parseAsync(["bridge", "--from", "xrpl", "--to", "ethereum", "--amount", "100"], { from: "user" });
+      await program.parseAsync(["bridge", "estimate", "--from", "xrpl", "--to", "ethereum", "--amount", "100"], { from: "user" });
     } catch {
       // may throw
     }

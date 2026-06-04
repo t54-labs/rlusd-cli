@@ -16,6 +16,8 @@ import {
   RLUSD_XRPL_CURRENCY_HEX,
   RLUSD_ETH_CONTRACT_MAINNET,
   RLUSD_ETH_CONTRACT_TESTNET,
+  RLUSD_EVM_CONTRACTS_MAINNET,
+  RLUSD_EVM_CONTRACTS_TESTNET,
   RLUSD_ETH_DECIMALS,
   CHAINLINK_RLUSD_USD_ORACLE,
   CONFIG_DIR,
@@ -75,6 +77,8 @@ function createDefaultConfig(env: NetworkEnvironment = "testnet"): AppConfig {
   const xrplIssuer = env === "testnet" ? RLUSD_XRPL_ISSUER_TESTNET : RLUSD_XRPL_ISSUER;
   const ethContract =
     env === "testnet" ? RLUSD_ETH_CONTRACT_TESTNET : RLUSD_ETH_CONTRACT_MAINNET;
+  const evmContracts =
+    env === "mainnet" ? RLUSD_EVM_CONTRACTS_MAINNET : RLUSD_EVM_CONTRACTS_TESTNET;
   return {
     environment: env,
     default_chain: "xrpl",
@@ -84,6 +88,7 @@ function createDefaultConfig(env: NetworkEnvironment = "testnet"): AppConfig {
       xrpl_issuer: xrplIssuer,
       xrpl_currency: RLUSD_XRPL_CURRENCY_HEX,
       eth_contract: ethContract,
+      evm_contracts: { ...evmContracts },
       eth_decimals: RLUSD_ETH_DECIMALS,
       chainlink_oracle: CHAINLINK_RLUSD_USD_ORACLE,
     },
@@ -94,10 +99,13 @@ function createDefaultConfig(env: NetworkEnvironment = "testnet"): AppConfig {
 }
 
 function getRlusdDefaultsForNetwork(env: NetworkEnvironment): AppConfig["rlusd"] {
+  const evmContracts =
+    env === "mainnet" ? RLUSD_EVM_CONTRACTS_MAINNET : RLUSD_EVM_CONTRACTS_TESTNET;
   return {
     xrpl_issuer: env === "testnet" ? RLUSD_XRPL_ISSUER_TESTNET : RLUSD_XRPL_ISSUER,
     xrpl_currency: RLUSD_XRPL_CURRENCY_HEX,
     eth_contract: env === "testnet" ? RLUSD_ETH_CONTRACT_TESTNET : RLUSD_ETH_CONTRACT_MAINNET,
+    evm_contracts: { ...evmContracts },
     eth_decimals: RLUSD_ETH_DECIMALS,
     chainlink_oracle: CHAINLINK_RLUSD_USD_ORACLE,
   };
@@ -184,12 +192,21 @@ export function loadConfig(): AppConfig {
     }
   }
 
+  const mergedRlusd = {
+    ...defaultConfig.rlusd,
+    ...parsed.rlusd,
+    evm_contracts: {
+      ...(defaultConfig.rlusd.evm_contracts ?? {}),
+      ...(parsed.rlusd?.evm_contracts ?? {}),
+    },
+  };
+
   return applyRuntimeOverrides({
     ...defaultConfig,
     ...parsed,
     environment,
     chains: mergeChains(defaultConfig.chains, parsed.chains),
-    rlusd: { ...defaultConfig.rlusd, ...parsed.rlusd },
+    rlusd: mergedRlusd,
     price_api: defaultConfig.price_api
       ? { ...defaultConfig.price_api, ...(parsed.price_api ?? {}) }
       : parsed.price_api,

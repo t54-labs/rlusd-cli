@@ -20,6 +20,7 @@ export interface RlusdConfig {
   xrpl_issuer: string;
   xrpl_currency: string;
   eth_contract: string;
+  evm_contracts?: Partial<Record<EvmChainName, string>>;
   eth_decimals: number;
   chainlink_oracle: string;
 }
@@ -93,6 +94,7 @@ export interface TransactionResult {
 export type PrepareAction =
   | "evm.transfer"
   | "evm.approve"
+  | "bridge.ntt"
   | "defi.supply"
   | "defi.swap"
   | "defi.lp"

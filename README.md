@@ -16,7 +16,7 @@ A command-line interface for **Ripple USD (RLUSD)** operations across **XRP Ledg
 - **DEX trading on both chains** — XRPL native DEX order book + Uniswap V3 swaps on Ethereum
 - **AMM liquidity** — Deposit, withdraw, and vote on XRPL AMM pools
 - **Aave lending** — Supply/borrow RLUSD on Aave V3
-- **Bridge-ready workflow** — Includes a professional Wormhole NTT bridge stub with clear status and limitations
+- **Bridge-ready workflow** — Lists RLUSD Wormhole NTT routes, deployment metadata, estimates, and recent status data
 - **Price oracle** — Real-time RLUSD pricing from Chainlink and XRPL DEX
 - **Paid API access** — Buy access to x402-protected XRPL endpoints with a stored XRPL wallet
 - **Script-friendly** — JSON output mode for automation and CI/CD pipelines
@@ -28,10 +28,10 @@ A command-line interface for **Ripple USD (RLUSD)** operations across **XRP Ledg
 |-------|--------|------|
 | XRP Ledger | Live | L1 |
 | Ethereum | Live | L1 |
-| Base | Planned | L2 |
-| Optimism | Planned | L2 |
-| Ink | Planned | L2 |
-| Unichain | Planned | L2 |
+| Base | Live via Wormhole NTT | L2 |
+| Optimism | Live via Wormhole NTT | L2 |
+| Ink | Live via Wormhole NTT | L2 |
+| Unichain | Live via Wormhole NTT | L2 |
 
 ## Installation
 
@@ -39,10 +39,10 @@ A command-line interface for **Ripple USD (RLUSD)** operations across **XRP Ledg
 
 The CLI switches official RLUSD asset identifiers by environment:
 
-| Environment | XRPL | Ethereum |
-|-------------|------|----------|
-| `mainnet` | official XRPL mainnet issuer | official Ethereum mainnet RLUSD proxy |
-| `testnet` | official XRPL testnet issuer | official Sepolia RLUSD proxy |
+| Environment | XRPL | EVM |
+|-------------|------|-----|
+| `mainnet` | official XRPL mainnet issuer | official Ethereum RLUSD proxy plus Wormhole NTT L2 peers on Base, Optimism, Ink, and Unichain |
+| `testnet` | official XRPL testnet issuer | official Sepolia RLUSD proxy; L2 testnet RLUSD contracts are not configured |
 
 That means commands like `balance`, `send`, `approve`, and `resolve` will use testnet RLUSD addresses automatically after:
 
@@ -865,17 +865,20 @@ https://tryrlusd.com/
 
 ### `rlusd bridge` — Cross-Chain Bridge (Wormhole NTT)
 
-Bridge support is currently a **safe stub** that explains the present state of RLUSD bridging.
+Bridge support exposes RLUSD Wormhole NTT deployment metadata, routes, estimates, prepared calldata, and recent Wormholescan status data.
 
 > **Current status**:
-> - Wormhole NTT for RLUSD is still in testing
-> - XRPL ↔ EVM bridging is **not supported** by Wormhole NTT
-> - L2 RLUSD contract addresses are not yet wired into this CLI
+> - RLUSD NTT routes are configured across Ethereum, Base, Optimism, Ink, and Unichain
+> - The L2 RLUSD token address is `0x8d58C0C60B8D6b88Fa98B291a646dB34d0F98258`
+> - XRPL L1 ↔ EVM bridging is **not supported** by Wormhole NTT
 >
-> The command is intentionally non-destructive until production-ready deployments are available.
+> `bridge prepare` is non-destructive: it creates an auditable plan with ERC-20 approval calldata, NTT transfer calldata, and the required native delivery value. It does not submit bridge transactions until the execute flow has been tested with funded wallets.
 
 ```bash
-rlusd bridge --from ethereum --to base --amount 500
+rlusd bridge routes
+rlusd bridge metadata --live
+rlusd bridge estimate --from ethereum --to base --amount 500
+rlusd bridge prepare --from ethereum --to base --amount 500 --recipient 0x...
 rlusd bridge estimate --from ethereum --to optimism --amount 1000
 rlusd bridge status <transfer-id>
 rlusd bridge history
@@ -925,7 +928,7 @@ npm run build        # production build
 | Ethereum | [viem](https://viem.sh/) v2.x |
 | DEX (EVM) | Uniswap V3 SwapRouter02 |
 | Lending | Aave V3 Pool (raw contract calls) |
-| Cross-chain | Wormhole NTT bridge workflow (currently documented stub / planned integration) |
+| Cross-chain | Wormhole NTT route metadata, estimates, and status lookup |
 | Price | Chainlink AggregatorV3 |
 | CLI | [Commander.js](https://github.com/tj/commander.js) v13.x |
 | Testing | Vitest |
